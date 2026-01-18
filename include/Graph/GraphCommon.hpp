@@ -1,18 +1,14 @@
 #pragma once
 
-#include <cstdint>
+// #include <cstdint>
 #include <stdexcept>
 #include <limits>
 
 namespace graph
 {
-    using VertexId = std::uint32_t;  
-    using ArcId    = std::uint32_t;  
+    using VertexId = size_t;  
+    using ArcId = size_t;  
 
-    static constexpr VertexId InvalidVertexId = std::numeric_limits<VertexId>::max();
-    static constexpr ArcId    InvalidArcId    = std::numeric_limits<ArcId>::max();
-
-    
     class GraphError : public std::runtime_error
     {
     public:
@@ -26,12 +22,12 @@ namespace graph
         };
 
         GraphError(Code code, const char* message)
-            : std::runtime_error(message), errorCode(code) {}
+            : std::runtime_error(message), error_code(code) {}
 
-        Code code() const noexcept { return errorCode; }
+        Code code() const noexcept { return error_code; }
 
     private:
-        Code errorCode;
+        Code error_code;
     };
 
     
@@ -45,7 +41,7 @@ namespace graph
         Pair(const K& k, const V& v) : key(k), value(v) {}
     };
 
-    enum class VertexColor : std::uint8_t
+    enum class VertexColor
     {
         White = 0,  // не посещалась
         Gray  = 1,  // в процессе обхода

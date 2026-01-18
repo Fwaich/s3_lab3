@@ -1,16 +1,10 @@
-#include "TreeMap.hpp"
-#include "AssocList.hpp"
-#include "Vertex.hpp"
-#include "Arc.hpp"
+#include "IntegerInput.hpp"
 #include <iostream>
-#include <iostream>
+#include <random>
 #include <stdexcept>
 
-#include "DirectedGraph.hpp"   // твой граф
-// include остальных твоих файлов подтянутся через DirectedGraph.hpp
+#include "DirectedGraph.hpp"  
 
-// Пример содержимого дуги (вес не обязателен для топосорта)
-// Но пусть будет, чтобы потом пригодилось для путей.
 struct ArcData
 {
     int weight;
@@ -19,65 +13,61 @@ struct ArcData
 
 int main()
 {
-    try
-    {
-        std::cout << "=== CASE 1: DAG (no cycle) ===\n";
-
+    try {
         graph::DirectedGraph<char, ArcData> g;
 
-        // Вершины
-        auto vA = g.add_vertex('A');
-        auto vB = g.add_vertex('B');
-        auto vC = g.add_vertex('C');
-        auto vD = g.add_vertex('D');
+        bool running = true;
+        while (running) {
 
-        // Дуги (A->B, A->C, B->D, C->D)
-        g.add_arc(ArcData(1), vA, vB);
-        g.add_arc(ArcData(1), vA, vC);
-        g.add_arc(ArcData(1), vB, vD);
-        g.add_arc(ArcData(1), vC, vD);
+            std::cout << "Menu:\n"
+                      << "1.Random generate\n"
+                      << "2.Show in console\n"
+                      << "3.Show topologic sort\n"
+                      << "0.Exit\n"
+                    ;
 
-        std::cout << "Graph:\n";
-        g.Print();
+            int opt = get_integer_input("Your choice:");
+            switch (opt) {
+                case 1: {
+                    int v_count = get_integer_input("Enter vertices count: ");
+                    double posib = get_double_input("Enter vertex chance: ");
 
-        auto order = g.TopologicalSort();
+                    std::random_device rd;
+                    size_t seed = rd();
 
-        std::cout << "Topological order (VertexId): ";
-        for (int i = 0; i < order.get_size(); i++)
-        {
-            std::cout << order.get(i) << " ";
+                    g.generate_random_dag(
+                        v_count,      // n_vertices
+                        posib,       // вероятность дуги
+                        seed,       // seed
+                        [](graph::VertexId i) -> int { return i; },
+                        [](graph::VertexId from, graph::VertexId to) -> int { return from + to; }
+                    );
+                    break;
+                }
+
+                case 2: {
+                    g.print(std::cout);
+                    break;
+                }
+
+                case 3: {
+                    auto order = g.topological_sort();
+                    for (int i = 0; i < order.get_size(); i++) {
+                        std::cout << order.get(i) << " ";
+                    }
+                    std::cout << std::endl;
+                    break;
+                }
+
+                default:
+                    running = false;
+                    break;
+
+                std::cout << std::endl;
+            }
+
         }
-        std::cout << "\n";
-
-        std::cout << "Topological order (contents): ";
-        for (int i = 0; i < order.get_size(); i++)
-        {
-            auto id = order.get(i);
-            std::cout << g.get_vertex(id).get_content() << " ";
-        }
-        std::cout << "\n\n";
-
-
-        std::cout << "=== CASE 2: Graph with cycle ===\n";
-
-        graph::DirectedGraph<int, ArcData> g2;
-
-        auto v1 = g2.add_vertex(1);
-        auto v2 = g2.add_vertex(2);
-        auto v3 = g2.add_vertex(3);
-
-        // Цикл: 1->2->3->1
-        g2.add_arc(ArcData(1), v1, v2);
-        g2.add_arc(ArcData(1), v2, v3);
-        g2.add_arc(ArcData(1), v3, v1);
-
-        std::cout << "Graph:\n";
-        g2.Print();
-
-        // Должно выбросить исключение
-        auto order2 = g2.TopologicalSort();
-
-        std::cout << "This line should not print. Size=" << order2.get_size() << "\n";
+    
     }
     catch (const std::exception& e)
     {

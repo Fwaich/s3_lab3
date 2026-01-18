@@ -1,6 +1,9 @@
 #pragma once
 
-#include <iostream>
+// #include <iostream> //временная пакость
+#include <random>
+#include <cstdint>
+#include <stdexcept>
 #include "GraphCommon.hpp"
 #include "ArraySequence.hpp"
 #include "Stack.hpp"
@@ -14,8 +17,8 @@ namespace graph
     class DirectedGraph
     {
     private:
-        Tree_Map<VertexId, Vertex<VertexContent>> vertices;
-        Tree_Map<ArcId, Arc<ArcContent>> arcs;
+        TreeMap<VertexId, Vertex<VertexContent>> vertices;
+        TreeMap<ArcId, Arc<ArcContent>> arcs;
 
         VertexId last_vertex;
         ArcId last_arc;
@@ -23,8 +26,7 @@ namespace graph
     public:
         DirectedGraph() : vertices(), arcs(), last_vertex(0), last_arc(0) {}
 
-        VertexId add_vertex(const VertexContent& content)
-        {
+        VertexId add_vertex(const VertexContent& content) {
             VertexId id = last_vertex;
             last_vertex++;
 
@@ -33,16 +35,11 @@ namespace graph
             return id;
         }
 
-        void remove_vertex(const VertexId& id)
-        {
+        void remove_vertex(const VertexId& id) {
             if (!vertices.contains_key(id)) return;
 
-            // ВАЖНО: нельзя итерироваться по incoming/outgoing напрямую,
-            // одновременно модифицируя их (remove_arc будет менять структуры).
-            // Поэтому сначала собираем списки соседей в отдельные последовательности.
-
-            Array_Sequence<VertexId> incoming_from;
-            Array_Sequence<VertexId> outgoing_to;
+            ArraySequence<VertexId> incoming_from; //потому что remove_arc меняет
+            ArraySequence<VertexId> outgoing_to;
 
             {
                 const Vertex<VertexContent>& v = vertices.get(id);
@@ -60,14 +57,12 @@ namespace graph
                 }
             }
 
-            // Сначала удаляем все входящие дуги: (from -> id)
             int in_N = incoming_from.get_size();
             for (int i = 0; i < in_N; i++)
             {
                 remove_arc(incoming_from.get(i), id);
             }
 
-            // Потом удаляем все исходящие дуги: (id -> to)
             int out_N = outgoing_to.get_size();
             for (int i = 0; i < out_N; i++)
             {
@@ -77,8 +72,7 @@ namespace graph
             vertices.remove(id);
         }
 
-        ArcId add_arc(const ArcContent& content, const VertexId& from, const VertexId& to)
-        {
+        ArcId add_arc(const ArcContent& content, const VertexId& from, const VertexId& to) {
             if (!vertices.contains_key(from) || !vertices.contains_key(to))
             {
                 throw GraphError(GraphError::Code::VertexNotFound, "add_arc: vertex not found");
@@ -104,8 +98,7 @@ namespace graph
             return id;
         }
 
-        void remove_arc(const VertexId& from, const VertexId& to)
-        {
+        void remove_arc(const VertexId& from, const VertexId& to) {
             if (!vertices.contains_key(from) || !vertices.contains_key(to)) return;
 
             Vertex<VertexContent>& v_from = vertices.get(from);
@@ -114,8 +107,7 @@ namespace graph
 
             ArcId arc_id = v_from.get_outgoing().get(to);
 
-            if (arcs.contains_key(arc_id))
-            {
+            if (arcs.contains_key(arc_id)) {
                 arcs.remove(arc_id);
             }
 
@@ -125,10 +117,8 @@ namespace graph
             v_to.remove_incoming(from);
         }
 
-        bool are_adjacent(const VertexId& from, const VertexId& to) const
-        {
-            if (!vertices.contains_key(from))
-            {
+        bool are_adjacent(const VertexId& from, const VertexId& to) const {
+            if (!vertices.contains_key(from)) {
                 throw GraphError(GraphError::Code::VertexNotFound, "are_adjacent: vertex not found");
             }
 
@@ -136,19 +126,15 @@ namespace graph
             return v_from.get_outgoing().contains_key(to);
         }
 
-        Vertex<VertexContent>& get_vertex(const VertexId& id)
-        {
-            if (!vertices.contains_key(id))
-            {
+        Vertex<VertexContent>& get_vertex(const VertexId& id) {
+            if (!vertices.contains_key(id)) {
                 throw GraphError(GraphError::Code::VertexNotFound, "get_vertex: vertex not found");
             }
             return vertices.get(id);
         }
 
-        const Vertex<VertexContent>& get_vertex(const VertexId& id) const
-        {
-            if (!vertices.contains_key(id))
-            {
+        const Vertex<VertexContent>& get_vertex(const VertexId& id) const{
+            if (!vertices.contains_key(id)) {
                 throw GraphError(GraphError::Code::VertexNotFound, "get_vertex: vertex not found");
             }
             return vertices.get(id);
@@ -156,17 +142,14 @@ namespace graph
 
         Arc<ArcContent>& get_arc(const ArcId& id)
         {
-            if (!arcs.contains_key(id))
-            {
+            if (!arcs.contains_key(id)) {
                 throw GraphError(GraphError::Code::ArcNotFound, "get_arc: arc not found");
             }
             return arcs.get(id);
         }
 
-        const Arc<ArcContent>& get_arc(const ArcId& id) const
-        {
-            if (!arcs.contains_key(id))
-            {
+        const Arc<ArcContent>& get_arc(const ArcId& id) const {
+            if (!arcs.contains_key(id)) {
                 throw GraphError(GraphError::Code::ArcNotFound, "get_arc: arc not found");
             }
             return arcs.get(id);
@@ -175,29 +158,22 @@ namespace graph
     public:
 
         template <class Client>
-        void DFS(const VertexId& start, Client& client)
-        {
-            if (!vertices.contains_key(start))
-            {
+        void DFS(const VertexId& start, Client& client) {
+            if (!vertices.contains_key(start)) {
                 throw GraphError(GraphError::Code::VertexNotFound, "DFS: start vertex not found");
             }
         
-            Tree_Map<VertexId, bool> visited;
+            TreeMap<VertexId, bool> visited;
         
-            auto is_visited = [&](VertexId v) -> bool
-            {
+            auto is_visited = [&](VertexId v) -> bool {
                 if (!visited.contains_key(v)) return false;
                 return visited.get(v);
             };
         
-            auto mark_visited = [&](VertexId v)
-            {
-                if (visited.contains_key(v))
-                {
+            auto mark_visited = [&](VertexId v) {
+                if (visited.contains_key(v)) {
                     visited.get(v) = true;
-                }
-                else
-                {
+                } else {
                     visited.add(v, true);
                 }
             };
@@ -205,8 +181,7 @@ namespace graph
             Stack<VertexId> stack;
             stack.push(start);
         
-            while (!stack.empty())
-            {
+            while (!stack.empty()) {
                 VertexId current = stack.get_top();
                 stack.pop();
             
@@ -220,48 +195,38 @@ namespace graph
                 const AssocList<VertexId, ArcId>& outgoing = v_current.get_outgoing();
                 int deg = outgoing.size(); //степень вершины
             
-                for (int i = deg - 1; i >= 0; i--)
-                {
+                for (int i = deg - 1; i >= 0; i--) {
                     VertexId next = outgoing.at(i).key;
                     ArcId arc_id = outgoing.at(i).value;
                 
                     Arc<ArcContent>& arc = arcs.get(arc_id);
                     client.examine_arc(arc_id, arc.get_content(), arc.from(), arc.to());
                 
-                    if (!is_visited(next))
-                    {
+                    if (!is_visited(next)) {
                         stack.push(next);
                     }
                 }
             }
         }
 
-        Array_Sequence<VertexId> TopologicalSort() const
-        {
-            Tree_Map<VertexId, VertexColor> color;
+        ArraySequence<VertexId> topological_sort() const {
+            TreeMap<VertexId, VertexColor> color;
         
-            auto get_color = [&](VertexId v) -> VertexColor
-            {
+            auto get_color = [&color](const VertexId& v) -> VertexColor {
                 if (!color.contains_key(v)) return VertexColor::White;
                 return color.get(v);
             };
         
-            auto set_color = [&](VertexId v, VertexColor c)
-            {
-                if (color.contains_key(v))
-                {
+            auto set_color = [&color](const VertexId& v, const VertexColor& c) {
+                if (color.contains_key(v)) {
                     color.get(v) = c;
-                }
-                else
-                {
+                } else {
                     color.add(v, c);
                 }
             };
         
-            // Стек "выхода" (finish stack)
             Stack<VertexId> finish;
         
-            // Кадр итеративного DFS для корректного "момента выхода"
             struct Frame
             {
                 VertexId v;
@@ -270,10 +235,8 @@ namespace graph
         
             Stack<Frame> dfs;
         
-            // Запускаем DFS из каждой вершины (граф может быть несвязным)
-            auto it = vertices.iterator(); // InOrder, порядок не важен
-            while (it.has_next())
-            {
+            auto it = vertices.iterator();
+            while (it.has_next()) {
                 auto& kv = it.next();
                 VertexId start = kv.key;
             
@@ -282,8 +245,7 @@ namespace graph
                 dfs.push(Frame{start, 0});
                 set_color(start, VertexColor::Gray);
             
-                while (!dfs.empty())
-                {
+                while (!dfs.empty()) {
                     Frame& fr = dfs.get_top();
                     VertexId current = fr.v;
                 
@@ -292,21 +254,18 @@ namespace graph
                 
                     bool went_deeper = false;
                 
-                    while (fr.next_index < outgoing.size())
-                    {
+                    while (fr.next_index < outgoing.size()) {
                         VertexId next = outgoing.at(fr.next_index).key;
                         fr.next_index++;
                     
                         VertexColor c = get_color(next);
                     
-                        if (c == VertexColor::Gray)
-                        {
+                        if (c == VertexColor::Gray) {
                             throw GraphError(GraphError::Code::InvalidOperation,
-                                             "TopologicalSort: graph has a cycle");
+                                             "topological_sort: graph has a cycle");
                         }
                     
-                        if (c == VertexColor::White)
-                        {
+                        if (c == VertexColor::White) {
                             dfs.push(Frame{next, 0});
                             set_color(next, VertexColor::Gray);
                             went_deeper = true;
@@ -317,17 +276,14 @@ namespace graph
                 
                     if (went_deeper) continue;
                 
-                    // Все соседи обработаны => "выходим" из вершины
                     set_color(current, VertexColor::Black);
                     finish.push(current);
                     dfs.pop();
                 }
             }
         
-            // Снимаем вершины со finish: получаем топологический порядок
-            Array_Sequence<VertexId> order;
-            while (!finish.empty())
-            {
+            ArraySequence<VertexId> order;
+            while (!finish.empty()) {
                 order.append(finish.get_top());
                 finish.pop();
             }
@@ -335,31 +291,95 @@ namespace graph
             return order;
         }
 
-
-        void Print() const //временная пакость
+        template <class VertexFactory, class ArcFactory>
+        void generate_random_dag(std::uint32_t n_vertices,
+                                 double edge_probability,
+                                 std::uint32_t seed,
+                                 VertexFactory make_vertex_content,
+                                 ArcFactory make_arc_content)
         {
-            std::cout << "Vertices:\n";
-            auto vit = vertices.iterator();
-            while (vit.has_next())
+            if (edge_probability < 0.0 || edge_probability > 1.0)
             {
-                auto& kv = vit.next();
-                VertexId v = kv.key;
-            
-                std::cout << "  V=" << v << " outgoing: ";
-            
-                const Vertex<VertexContent>& vx = vertices.get(v);
-                const AssocList<VertexId, ArcId>& out = vx.get_outgoing();
-            
-                for (int i = 0; i < out.size(); i++)
+                throw std::runtime_error("generate_random_dag: edge_probability must be in [0,1]");
+            }
+
+            clear();
+
+            std::mt19937 rng(seed);
+            std::uniform_real_distribution<double> prob(0.0, 1.0);
+
+            ArraySequence<VertexId> ids;
+            for (size_t i = 0; i < n_vertices; i++)
+            {
+                VertexContent vc = make_vertex_content(static_cast<VertexId>(i));
+                VertexId id = add_vertex(vc);
+                ids.append(id);
+            }
+
+            for (size_t i = 0; i < n_vertices; i++)
+            {
+                for (size_t j = i + 1; j < n_vertices; j++)
                 {
-                    VertexId to = out.at(i).key;
-                    ArcId a = out.at(i).value;
-                    std::cout << "(" << v << "->" << to << ", arc=" << a << ") ";
+                    if (prob(rng) <= edge_probability)
+                    {
+                        VertexId from = ids.get(i);
+                        VertexId to   = ids.get(j);
+
+                        ArcContent ac = make_arc_content(from, to);
+                        add_arc(ac, from, to);
+                    }
                 }
-            
-                std::cout << "\n";
             }
         }
+
+
+
+        void print(std::ostream& out) const {
+
+            out << "Vertices: " << vertex_count() << "\n";
+            out << "Arcs: " << arc_count() << "\n";
+
+            auto vit = vertices.iterator();
+            while (vit.has_next()) {
+                auto& kv = vit.next();
+                VertexId v_id = kv.key;
+
+                out << "V " << v_id << ": ";
+
+                const Vertex<VertexContent>& v = vertices.get(v_id);
+                const AssocList<VertexId, ArcId>& out_list = v.get_outgoing();
+
+                if (out_list.size() == 0) {
+                    out << "(no outgoing)";
+                } else {
+                    for (int i = 0; i < out_list.size(); i++)
+                    {
+                        VertexId to = out_list.at(i).key;
+                        ArcId a = out_list.at(i).value;
+                        out << "-> " << to << "(a=" << a << ") ";
+                    }
+                }
+            
+                out << "\n";
+            }
+        }
+
+        public:
+            void clear() {
+                vertices.clear();
+                arcs.clear();
+                last_vertex = 0;
+                last_arc = 0;
+            }
+
+            size_t vertex_count() const {
+                return vertices.get_size();
+            }
+        
+            size_t arc_count() const {
+                return arcs.get_size();
+            }
+
 
 
     };

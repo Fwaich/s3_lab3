@@ -7,7 +7,7 @@
 #include "Concepts.hpp"
 
 template <typename TKey, typename TValue>
-class Tree_Map 
+class TreeMap 
 {
 private:
     struct Key_Value {
@@ -37,12 +37,12 @@ private:
     size_t size;
 
 public:
-    Tree_Map() = default;
+    TreeMap() = default;
     
     size_t get_size() const ;
     
-    Tree_Map<TKey, TValue>* add(const TKey& key, TValue value) ;
-    Tree_Map<TKey, TValue>* clear() ;
+    TreeMap<TKey, TValue>* add(const TKey& key, TValue value) ;
+    TreeMap<TKey, TValue>* clear() ;
     
     TValue& get(const TKey& key) ;
     const TValue& get(const TKey& key) const ;
@@ -58,11 +58,11 @@ public:
 };
 
 template <typename TKey, typename TValue>
-Tree_Map<TKey, TValue>*  Tree_Map<TKey, TValue>::add(const TKey& key, TValue value) {
+TreeMap<TKey, TValue>*  TreeMap<TKey, TValue>::add(const TKey& key, TValue value) {
     Key_Value probe(key);
     
     if (tree.contains(probe)) 
-        throw std::runtime_error("Tree_Map: duplicate key");
+        throw std::runtime_error("TreeMap: duplicate key");
 
     tree.add(Key_Value(key, value));
     size++;
@@ -70,12 +70,18 @@ Tree_Map<TKey, TValue>*  Tree_Map<TKey, TValue>::add(const TKey& key, TValue val
 }
 
 template <typename TKey, typename TValue>
-Tree_Map<TKey, TValue>*  Tree_Map<TKey, TValue>::clear() {
+TreeMap<TKey, TValue>*  TreeMap<TKey, TValue>::clear() {
     tree.clear();
+    return this;
 }
 
 template <typename TKey, typename TValue>
-TValue& Tree_Map<TKey, TValue>::get(const TKey& key) {
+size_t TreeMap<TKey, TValue>::get_size() const {
+    return size;
+}
+
+template <typename TKey, typename TValue>
+TValue& TreeMap<TKey, TValue>::get(const TKey& key) {
     Key_Value probe(key);
     Key_Value* found = tree.find_ptr(probe);
 
@@ -87,7 +93,7 @@ TValue& Tree_Map<TKey, TValue>::get(const TKey& key) {
 }
 
 template <typename TKey, typename TValue>
-const TValue& Tree_Map<TKey, TValue>::get(const TKey& key) const{
+const TValue& TreeMap<TKey, TValue>::get(const TKey& key) const{
     Key_Value probe(key);
     const Key_Value* found = tree.find_ptr(probe);
 
@@ -100,9 +106,9 @@ const TValue& Tree_Map<TKey, TValue>::get(const TKey& key) const{
 
 
 template <typename TKey, typename TValue>
-bool Tree_Map<TKey, TValue>::update_value(const TKey& key, TValue value) {
+bool TreeMap<TKey, TValue>::update_value(const TKey& key, TValue value) {
     Key_Value probe(key);
-    Key_Value* found = tree.find_ptr(probe); // try_get
+    Key_Value* found = tree.find_ptr(probe); // try_get надо
 
     if (found) {
         found->value = value;
@@ -112,12 +118,12 @@ bool Tree_Map<TKey, TValue>::update_value(const TKey& key, TValue value) {
 }
 
 template <typename TKey, typename TValue>
-bool Tree_Map<TKey, TValue>::contains_key(const TKey& key) const {
+bool TreeMap<TKey, TValue>::contains_key(const TKey& key) const {
     return tree.contains(Key_Value(key));
 }
 
 template <typename TKey, typename TValue>
-bool Tree_Map<TKey, TValue>::remove(const TKey& key) {
+bool TreeMap<TKey, TValue>::remove(const TKey& key) {
     bool removed = tree.remove(Key_Value(key));
     if (removed) size--;
     return removed;

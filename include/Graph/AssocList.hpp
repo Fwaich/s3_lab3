@@ -5,12 +5,12 @@
 
 namespace graph
 {
-    //обертка Tree_Map надо
+    //Tree_Map надо
     template <class K, class V>
     class AssocList
     {
     private:
-        Array_Sequence<Pair<K, V>> items;
+        ArraySequence<Pair<K, V>> items;
 
         int find_index(const K& key) const
         {

@@ -30,30 +30,30 @@ include_directories(
     include/Utils
 )
 
-# add_library(${PROJECT_NAME}_lib
-#     src/IntegerInput.cpp
-#     src/PathFinders.cpp
-# )
+add_library(${PROJECT_NAME}_lib
+    src/IntegerInput.cpp
+    # src/PathFinders.cpp
+)
 
 add_executable(${PROJECT_NAME}
     src/main.cpp
 )
 
-# target_link_libraries(${PROJECT_NAME} ${PROJECT_NAME}_lib)
+target_link_libraries(${PROJECT_NAME} ${PROJECT_NAME}_lib)
 
-# option(BUILD_TESTS "Build tests" OFF)
+option(BUILD_TESTS "Build tests" OFF)
 
-# if(BUILD_TESTS)
-#     enable_testing()  
+if(BUILD_TESTS)
+    enable_testing()  
 
-#     add_executable(HistogramTests
-#         tests/HistogramTests.cpp
-#     )
+    add_executable(GraphTests
+        tests/GraphTests.cpp
+    )
 
-#     target_link_libraries(HistogramTests 
-#         ${PROJECT_NAME}_lib 
-#         GTest::gtest_main 
-#     )
-#     add_test(NAME HistogramTests COMMAND HistogramTests)
+    target_link_libraries(GraphTests 
+        ${PROJECT_NAME}_lib 
+        GTest::gtest_main 
+    )
+    add_test(NAME GraphTests COMMAND GraphTests)
     
-# endif()
+endif()
